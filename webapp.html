@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pattern Detective</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #202124;
+      background: #eaf4ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .page-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 520px) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(24px, 5vw, 64px);
+      width: min(100%, 1180px);
+    }
+
+    .decoration {
+      display: grid;
+      place-items: center;
+    }
+
+    .decoration svg {
+      display: block;
+      width: min(100%, 190px);
+      height: auto;
+      filter: drop-shadow(0 10px 12px rgb(46 91 145 / 12%));
+    }
+
+    .decoration-left { transform: rotate(-5deg); }
+    .decoration-right { transform: rotate(5deg); }
+
+    main {
+      width: 100%;
+      padding: 28px;
+      background: #fff;
+      border: 1px solid #e3e3e3;
+      border-radius: 16px;
+      box-shadow: 0 8px 28px rgb(0 0 0 / 7%);
+    }
+
+    h1 {
+      margin: 0;
+      text-align: center;
+      color: #173a61;
+      font-size: clamp(1.7rem, 5vw, 2.2rem);
+      letter-spacing: 0.07em;
+    }
+
+    .instructions {
+      margin: 8px 0 18px;
+      color: #555;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .game-stats,
+    .case-progress,
+    .sequence,
+    .options-grid,
+    .game-actions {
+      display: flex;
+    }
+
+    .game-stats {
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.85rem;
+      padding: 0.65rem 0.8rem;
+      border-radius: 0.55rem;
+      color: #315577;
+      background: #edf6ff;
+      font-size: 0.85rem;
+      font-weight: 750;
+    }
+
+    .case-progress {
+      justify-content: center;
+      gap: 0.5rem;
+      margin: 0 0 1rem;
+      padding: 0;
+      list-style: none;
+    }
+
+    .case-progress li {
+      display: grid;
+      width: 1.65rem;
+      height: 1.65rem;
+      place-items: center;
+      border: 1px solid #c5d8eb;
+      border-radius: 50%;
+      color: #66809a;
+      background: #f7fbff;
+      font-size: 0.72rem;
+      font-weight: 750;
+    }
+
+    .case-progress li.current {
+      border-color: #3478bd;
+      color: #fff;
+      background: #3478bd;
+    }
+
+    .case-progress li.correct {
+      border-color: #32815c;
+      color: #fff;
+      background: #32815c;
+    }
+
+    .case-progress li.missed {
+      border-color: #bd5a55;
+      color: #fff;
+      background: #bd5a55;
+    }
+
+    .puzzle-card {
+      padding: 1rem;
+      border: 1px solid #dce8f3;
+      border-radius: 0.8rem;
+      background: #fbfdff;
+    }
+
+    .case-label {
+      margin: 0 0 0.8rem;
+      color: #4a6b8c;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .sequence {
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin: 0 auto 0.85rem;
+    }
+
+    .sequence-number {
+      display: grid;
+      min-width: 3.2rem;
+      height: 3.4rem;
+      padding: 0 0.55rem;
+      place-items: center;
+      border: 1px solid #c9dced;
+      border-radius: 0.65rem;
+      color: #173a61;
+      background: #fff;
+      box-shadow: 0 3px 8px rgb(23 58 97 / 6%);
+      font-size: 1.25rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sequence-number.is-next {
+      border: 2px dashed #6b9bc9;
+      color: #3478bd;
+      background: #edf6ff;
+    }
+
+    .prompt {
+      margin: 0 0 0.8rem;
+      color: #334b63;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .attempts {
+      margin: 0 0 0.7rem;
+      color: #64788b;
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+
+    .answer-option {
+      min-width: 0;
+      padding: 0.65rem;
+      border: 1px solid #bed3e7;
+      color: #173a61;
+      background: #fff;
+      font-size: 1.05rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .answer-option:hover:not(:disabled) {
+      border-color: #3478bd;
+      color: #123253;
+      background: #edf6ff;
+    }
+
+    .answer-option.correct {
+      border-color: #32815c;
+      color: #fff;
+      background: #32815c;
+    }
+
+    .answer-option.incorrect {
+      border-color: #bd5a55;
+      color: #fff;
+      background: #bd5a55;
+    }
+
+    .game-actions {
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-top: 0.9rem;
+    }
+
+    button {
+      min-height: 44px;
+      border-radius: 7px;
+      font: inherit;
+    }
+
+    button {
+      padding: 0 16px;
+      border: 0;
+      color: #fff;
+      background: #245c91;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) { background: #174775; }
+    button:disabled { cursor: not-allowed; opacity: 0.6; }
+
+    button:focus-visible {
+      outline: 3px solid #4b83d1;
+      outline-offset: 2px;
+    }
+
+    #hint-button {
+      border: 1px solid #b6cce1;
+      color: #244b70;
+      background: #eef6fd;
+    }
+
+    #hint-button:hover:not(:disabled) { background: #dcecfb; }
+
+    #next-button,
+    #restart {
+      background: #32815c;
+    }
+
+    #message {
+      min-height: 1.5em;
+      margin: 0.85rem 0 0;
+      color: #394f63;
+      text-align: center;
+      font-weight: 650;
+    }
+
+    #hint-text {
+      margin: 0.7rem 0 0;
+      padding: 0.65rem 0.75rem;
+      border-left: 3px solid #e6b747;
+      border-radius: 0.3rem;
+      color: #594918;
+      background: #fff8df;
+      font-size: 0.9rem;
+    }
+
+    .result-panel {
+      padding: 1.5rem 1rem;
+      border-radius: 0.8rem;
+      background: #f2f8ff;
+      text-align: center;
+    }
+
+    .result-panel h2 {
+      margin: 0 0 0.4rem;
+      color: #173a61;
+      font-size: 1.6rem;
+    }
+
+    .result-panel p {
+      margin: 0.4rem 0 1rem;
+      color: #4e6174;
+    }
+
+    #restart {
+      display: block;
+      margin: 14px auto 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 380px) {
+      main { padding: 20px; }
+      h1 { font-size: 1.5rem; letter-spacing: 0.035em; }
+      .sequence { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.3rem; }
+      .sequence-number { width: 100%; min-width: 0; height: 2.8rem; padding: 0 0.15rem; font-size: 1.05rem; }
+    }
+
+    @media (max-width: 680px) {
+      .page-layout {
+        grid-template-columns: minmax(0, 520px);
+        justify-content: center;
+      }
+
+      .decoration { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-layout">
+    <aside class="decoration decoration-left" aria-hidden="true">
+      <svg viewBox="0 0 200 250" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="100" cy="125" r="87" fill="#d8ebff"/>
+        <path d="m41 47 4 11 11 4-11 4-4 11-4-11-11-4 11-4zM157 175l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#fff" stroke="#76a9e3" stroke-width="2"/>
+        <path d="M57 126h22m24 0h22m24 0h13" fill="none" stroke="#5d91c4" stroke-width="3" stroke-linecap="round"/>
+        <path d="m74 121 6 5-6 5m46-10 6 5-6 5m33-10 6 5-6 5" fill="none" stroke="#5d91c4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="42" cy="126" r="19" fill="#2f6fa9"/>
+        <circle cx="86" cy="126" r="19" fill="#4d8bc5"/>
+        <circle cx="130" cy="126" r="19" fill="#e5b944"/>
+        <circle cx="174" cy="126" r="19" fill="#fff" stroke="#76a9e3" stroke-width="3"/>
+        <g text-anchor="middle" font-family="system-ui,sans-serif" font-size="17" font-weight="800">
+          <text x="42" y="132" fill="#fff">2</text>
+          <text x="86" y="132" fill="#fff">4</text>
+          <text x="130" y="132" fill="#fff">8</text>
+          <text x="174" y="132" fill="#2f6fa9">?</text>
+        </g>
+        <circle cx="40" cy="179" r="5" fill="#f1c84b"/>
+        <circle cx="158" cy="69" r="5" fill="#398744"/>
+      </svg>
+    </aside>
+    <main>
+      <h1>PATTERN DETECTIVE</h1>
+      <p class="instructions">Crack the number rule and choose what comes next.<br>Five cases · Three attempts per case</p>
+      <div class="game-stats">
+        <span id="round-status">Case 1 of 5</span>
+        <span id="score-status">Solved: 0 / 5</span>
+      </div>
+      <ol class="case-progress" id="case-progress" aria-label="Case progress"></ol>
+      <section class="puzzle-card" id="game-panel" aria-labelledby="case-label">
+        <p class="case-label" id="case-label">Case 1</p>
+        <div class="sequence" id="sequence" aria-label="Number sequence"></div>
+        <p class="prompt">What number comes next?</p>
+        <p class="attempts" id="attempts">3 attempts remaining</p>
+        <div class="options-grid" id="answer-options" role="group" aria-label="Choose the next number"></div>
+        <div class="game-actions">
+          <button id="hint-button" type="button">Reveal a hint</button>
+          <button id="next-button" type="button" hidden>Next case</button>
+        </div>
+        <p id="hint-text" role="status" aria-live="polite" hidden></p>
+        <p id="message" role="status" aria-live="polite">Study the sequence, then pick the next number.</p>
+      </section>
+      <section class="result-panel" id="result-panel" aria-labelledby="result-heading" hidden>
+        <h2 id="result-heading">Cases closed</h2>
+        <p id="result-message"></p>
+      </section>
+      <button id="restart" type="button" hidden>Play again</button>
+    </main>
+    <aside class="decoration decoration-right" aria-hidden="true">
+      <svg viewBox="0 0 200 250" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="100" cy="125" r="87" fill="#d8ebff"/>
+        <path d="M48 187V68m0 119h112" fill="none" stroke="#7eaad3" stroke-width="3" stroke-linecap="round"/>
+        <path d="M48 157h112M48 127h112M48 97h112" fill="none" stroke="#bad4ed" stroke-width="2" stroke-dasharray="4 6"/>
+        <path d="m60 169 29-25 27-30 30-39" fill="none" stroke="#3478bd" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="60" cy="169" r="6" fill="#3478bd"/>
+        <circle cx="89" cy="144" r="6" fill="#3478bd"/>
+        <circle cx="116" cy="114" r="6" fill="#3478bd"/>
+        <circle cx="146" cy="75" r="11" fill="#f1c84b"/>
+        <text x="146" y="80" text-anchor="middle" fill="#173a61" font-family="system-ui,sans-serif" font-size="15" font-weight="800">?</text>
+        <circle cx="43" cy="61" r="5" fill="#398744"/>
+        <circle cx="164" cy="180" r="5" fill="#f1c84b"/>
+      </svg>
+    </aside>
+  </div>
+
+  <script>
+    (() => {
+      const puzzles = [
+        {
+          sequence: [3, 7, 11, 15, 19],
+          answer: 23,
+          options: [21, 23, 24, 27],
+          hint: "Look at the difference between neighboring terms.",
+          rule: "Add 4 each time."
+        },
+        {
+          sequence: [3, 6, 12, 24, 48],
+          answer: 96,
+          options: [72, 90, 96, 98],
+          hint: "Each term grows by the same multiplier.",
+          rule: "Multiply by 2 each time."
+        },
+        {
+          sequence: [1, 4, 9, 16, 25],
+          answer: 36,
+          options: [30, 35, 36, 49],
+          hint: "These are made by multiplying counting numbers by themselves.",
+          rule: "They are square numbers: 1², 2², 3², 4², 5², then 6²."
+        },
+        {
+          sequence: [1, 1, 2, 3, 5],
+          answer: 8,
+          options: [7, 8, 9, 10],
+          hint: "Build each term from the two terms before it.",
+          rule: "Add the previous two numbers: 3 + 5 = 8."
+        },
+        {
+          sequence: [2, 5, 4, 7, 6],
+          answer: 9,
+          options: [8, 9, 10, 12],
+          hint: "Two different steps take turns.",
+          rule: "The pattern alternates +3, −1, so 6 + 3 = 9."
+        },
+        {
+          sequence: [1, 3, 6, 10, 15],
+          answer: 21,
+          options: [19, 20, 21, 28],
+          hint: "The amount added increases by one each time.",
+          rule: "Add 2, then 3, then 4, then 5; next add 6."
+        }
+      ];
+      const casesPerGame = 5;
+      const maxAttempts = 3;
+      const roundStatus = document.querySelector("#round-status");
+      const scoreStatus = document.querySelector("#score-status");
+      const caseProgress = document.querySelector("#case-progress");
+      const gamePanel = document.querySelector("#game-panel");
+      const caseLabel = document.querySelector("#case-label");
+      const sequence = document.querySelector("#sequence");
+      const attemptsLabel = document.querySelector("#attempts");
+      const answerOptions = document.querySelector("#answer-options");
+      const hintButton = document.querySelector("#hint-button");
+      const hintText = document.querySelector("#hint-text");
+      const nextButton = document.querySelector("#next-button");
+      const message = document.querySelector("#message");
+      const resultPanel = document.querySelector("#result-panel");
+      const resultHeading = document.querySelector("#result-heading");
+      const resultMessage = document.querySelector("#result-message");
+      const restart = document.querySelector("#restart");
+      let gameCases = [];
+      let caseResults = [];
+      let caseIndex = 0;
+      let score = 0;
+      let attemptsRemaining = maxAttempts;
+      let caseResolved = false;
+
+      function shuffle(items) {
+        const shuffled = [...items];
+        for (let i = shuffled.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled;
+      }
+
+      function updateProgress() {
+        caseProgress.replaceChildren();
+        for (let i = 0; i < casesPerGame; i += 1) {
+          const step = document.createElement("li");
+          step.textContent = String(i + 1);
+          step.setAttribute("aria-label", `Case ${i + 1}`);
+          if (i === caseIndex && caseIndex < casesPerGame) {
+            step.classList.add("current");
+            step.setAttribute("aria-current", "step");
+          } else if (caseResults[i]) {
+            step.classList.add(caseResults[i]);
+            step.setAttribute("aria-label", `Case ${i + 1}: ${caseResults[i]}`);
+          }
+          caseProgress.append(step);
+        }
+      }
+
+      function updateStats() {
+        roundStatus.textContent = `Case ${caseIndex + 1} of ${casesPerGame}`;
+        scoreStatus.textContent = `Solved: ${score} / ${casesPerGame}`;
+      }
+
+      function renderCase(focusFirstOption = false) {
+        const puzzle = gameCases[caseIndex];
+        attemptsRemaining = maxAttempts;
+        caseResolved = false;
+        updateStats();
+        updateProgress();
+        caseLabel.textContent = `Case ${String(caseIndex + 1).padStart(2, "0")}`;
+        attemptsLabel.textContent = `${attemptsRemaining} attempts remaining`;
+        message.textContent = "Study the sequence, then pick the next number.";
+        hintText.hidden = true;
+        hintText.textContent = puzzle.hint;
+        hintButton.disabled = false;
+        hintButton.textContent = "Reveal a hint";
+        nextButton.hidden = true;
+        nextButton.textContent = caseIndex === casesPerGame - 1 ? "See results" : "Next case";
+
+        sequence.replaceChildren();
+        [...puzzle.sequence, "?"].forEach((value, index) => {
+          const number = document.createElement("span");
+          number.className = `sequence-number${index === puzzle.sequence.length ? " is-next" : ""}`;
+          number.textContent = String(value);
+          sequence.append(number);
+        });
+
+        answerOptions.replaceChildren();
+        shuffle(puzzle.options).forEach((value) => {
+          const option = document.createElement("button");
+          option.className = "answer-option";
+          option.type = "button";
+          option.textContent = String(value);
+          option.addEventListener("click", () => submitAnswer(value, option));
+          answerOptions.append(option);
+        });
+        if (focusFirstOption) {
+          answerOptions.querySelector("button")?.focus();
+        }
+      }
+
+      function completeCase() {
+        caseResolved = true;
+        [...answerOptions.children].forEach((option) => {
+          option.disabled = true;
+        });
+        hintButton.disabled = true;
+        updateStats();
+        updateProgress();
+        nextButton.hidden = false;
+        nextButton.focus();
+      }
+
+      function submitAnswer(value, option) {
+        if (caseResolved) return;
+
+        if (value === gameCases[caseIndex].answer) {
+          score += 1;
+          caseResults[caseIndex] = "correct";
+          option.classList.add("correct");
+          attemptsLabel.textContent = "Case solved";
+          message.textContent = `Correct! ${gameCases[caseIndex].rule}`;
+          completeCase();
+          return;
+        }
+
+        attemptsRemaining -= 1;
+        option.classList.add("incorrect");
+        option.disabled = true;
+        attemptsLabel.textContent = `${attemptsRemaining} ${attemptsRemaining === 1 ? "attempt" : "attempts"} remaining`;
+        if (attemptsRemaining > 0) {
+          message.textContent = "Not quite. Try another option.";
+          answerOptions.querySelector("button:not(:disabled)")?.focus();
+          return;
+        }
+
+        caseResults[caseIndex] = "missed";
+        attemptsLabel.textContent = "No attempts left";
+        message.textContent = `Case missed. The answer is ${gameCases[caseIndex].answer}. ${gameCases[caseIndex].rule}`;
+        completeCase();
+      }
+
+      function finishGame() {
+        gamePanel.hidden = true;
+        resultPanel.hidden = false;
+        restart.hidden = false;
+        roundStatus.textContent = "All cases complete";
+        updateProgress();
+        if (score === casesPerGame) {
+          resultHeading.textContent = "Master detective!";
+        } else if (score >= 3) {
+          resultHeading.textContent = "Case closed!";
+        } else {
+          resultHeading.textContent = "Good investigation!";
+        }
+        resultMessage.textContent = `You solved ${score} of ${casesPerGame} number patterns.`;
+        restart.focus();
+      }
+
+      function startGame() {
+        gameCases = shuffle(puzzles).slice(0, casesPerGame);
+        caseResults = Array(casesPerGame).fill(null);
+        caseIndex = 0;
+        score = 0;
+        gamePanel.hidden = false;
+        resultPanel.hidden = true;
+        restart.hidden = true;
+        renderCase();
+      }
+
+      hintButton.addEventListener("click", () => {
+        hintText.hidden = false;
+        hintButton.disabled = true;
+        hintButton.textContent = "Hint revealed";
+        answerOptions.querySelector("button:not(:disabled)")?.focus();
+      });
+
+      nextButton.addEventListener("click", () => {
+        if (caseIndex === casesPerGame - 1) {
+          finishGame();
+          return;
+        }
+        caseIndex += 1;
+        renderCase(true);
+      });
+
+      restart.addEventListener("click", startGame);
+      startGame();
+    })();
+  </script>
+</body>
+</html>
